@@ -1,6 +1,7 @@
 package gemini
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -98,6 +99,7 @@ func (s *streamState) parseStreamData(data string) (*models.StreamChunk, error) 
 		var reasoningBuilder string
 		hasText := false
 		hasReasoning := false
+		var audio []geminiInlineData
 		for _, part := range candidate.Content.Parts {
 			if part.hasData() {
 				s.sawPart, s.begun = true, true
@@ -117,7 +119,9 @@ func (s *streamState) parseStreamData(data string) (*models.StreamChunk, error) 
 					hasText = true
 				}
 			}
-			if part.InlineData != nil {
+			if part.InlineData != nil && isAudioMimeType(part.InlineData.MimeType) {
+				audio = append(audio, *part.InlineData)
+			} else if part.InlineData != nil {
 				// delta.Content is *string, so we encode the image as a
 				// data-URI placeholder appended to any preceding text.
 				dataURI := fmt.Sprintf("![image](data:%s;base64,%s)", part.InlineData.MimeType, part.InlineData.Data)
@@ -150,6 +154,13 @@ func (s *streamState) parseStreamData(data string) (*models.StreamChunk, error) 
 				s.toolCallIdx++
 				s.sawToolCall = true
 			}
+		}
+		if len(audio) > 0 {
+			data, err := joinAudio(audio)
+			if err != nil {
+				return nil, err
+			}
+			delta.Audio = &models.MessageAudio{Data: data}
 		}
 		if hasReasoning {
 			reasoning := reasoningBuilder
@@ -201,4 +212,20 @@ func (s *streamState) parseStreamData(data string) (*models.StreamChunk, error) 
 	}
 
 	return chunk, nil
+}
+
+// joinAudio is the audio of one chunk's parts as a single base64 text.
+func joinAudio(parts []geminiInlineData) (string, error) {
+	if len(parts) == 1 {
+		return parts[0].Data, nil
+	}
+	var audio []byte
+	for _, part := range parts {
+		decoded, err := base64.StdEncoding.DecodeString(part.Data)
+		if err != nil {
+			return "", fmt.Errorf("gemini: decoding audio base64: %w", err)
+		}
+		audio = append(audio, decoded...)
+	}
+	return base64.StdEncoding.EncodeToString(audio), nil
 }

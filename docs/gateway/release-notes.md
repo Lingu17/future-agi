@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Streamed audio from Gemini arrives as audio
+
+- The sound of a streamed Gemini chat answer is in `delta.audio.data`. Before, it was in the text,
+  as the link of an image.
+
+**Who notices:** callers who stream chat from a Gemini model that speaks. Read `delta.audio`.
+
+Proof: `TestStreamedAudioIsNotText`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
