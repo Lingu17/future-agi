@@ -306,10 +306,15 @@ func (a *GmailPollAdapter) Poll(ctx context.Context, target PollTarget, cursor s
 			}
 			return PollBatch{}, err
 		}
-		if strings.TrimSpace(hr.HistoryID) != "" {
+		// The answer's historyId is the mailbox's newest change: a cursor only after
+		// the last page.
+		if hr.NextPageToken == "" && strings.TrimSpace(hr.HistoryID) != "" {
 			latestHistoryID = strings.TrimSpace(hr.HistoryID)
 		}
 		for _, rec := range hr.History {
+			if hr.NextPageToken != "" && rec.ID != "" {
+				latestHistoryID = rec.ID
+			}
 			for _, item := range rec.MessagesAdded {
 				msg := item.Message
 				if msg.ID == "" || seen[msg.ID] {

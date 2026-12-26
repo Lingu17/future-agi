@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Gmail triggers do not skip mail after a pause
+
+- When more mail has arrived than one poll reads, the next polls read the rest. Before, it was
+  skipped.
+
+**Who notices:** organizations with a Gmail trigger on a busy mailbox.
+
+Proof: `TestGmailPollGoesOnAfterItsLastPage`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
