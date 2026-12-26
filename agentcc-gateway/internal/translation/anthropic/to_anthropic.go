@@ -91,18 +91,11 @@ func (t *Translator) ResponseFromCanonical(resp *models.ChatCompletionResponse) 
 		if orig, ok := reverseNames[name]; ok {
 			name = orig
 		}
-		var input json.RawMessage
-		if tc.Function.Arguments == "" || tc.Function.Arguments == "null" {
-			input = json.RawMessage("{}")
-		} else {
-			// Arguments is a JSON-encoded string — parse it back to raw JSON.
-			input = json.RawMessage(tc.Function.Arguments)
-		}
 		contentBlocks = append(contentBlocks, ContentBlock{
 			Type:  "tool_use",
 			ID:    tc.ID,
 			Name:  name,
-			Input: input,
+			Input: toolUseInput(tc.Function.Arguments),
 		})
 	}
 
@@ -134,6 +127,16 @@ func (t *Translator) ResponseFromCanonical(resp *models.ChatCompletionResponse) 
 	}
 
 	return json.Marshal(anthResp)
+}
+
+// toolUseInput is a call's arguments as the input of a tool_use block. Arguments
+// that a token limit cut short are no JSON and cannot go into the answer; its
+// stop_reason tells the caller why the input is empty.
+func toolUseInput(arguments string) json.RawMessage {
+	if arguments == "null" || !json.Valid([]byte(arguments)) {
+		return json.RawMessage("{}")
+	}
+	return json.RawMessage(arguments)
 }
 
 // ResponseFromCanonicalWithMapping is like ResponseFromCanonical but also
@@ -179,17 +182,11 @@ func (t *Translator) ResponseFromCanonicalWithMapping(
 		if orig, ok := reverseNames[name]; ok {
 			name = orig
 		}
-		var input json.RawMessage
-		if tc.Function.Arguments == "" || tc.Function.Arguments == "null" {
-			input = json.RawMessage("{}")
-		} else {
-			input = json.RawMessage(tc.Function.Arguments)
-		}
 		contentBlocks = append(contentBlocks, ContentBlock{
 			Type:  "tool_use",
 			ID:    tc.ID,
 			Name:  name,
-			Input: input,
+			Input: toolUseInput(tc.Function.Arguments),
 		})
 	}
 

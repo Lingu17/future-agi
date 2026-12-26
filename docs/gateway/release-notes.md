@@ -7,6 +7,18 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Long tool names and cut tool calls work on `/v1/messages`
+
+- A tool whose name is over 64 characters works for the whole conversation, also when another
+  tool's name begins with the same 64 characters.
+- An answer that its token limit cut in the middle of a tool call arrives, with an empty
+  `input` and the `stop_reason` `max_tokens`. Before, it was a `500`.
+
+**Who notices:** callers of `/v1/messages` whose model is not served by Anthropic. Do not run a
+tool call of an answer whose `stop_reason` is `max_tokens`.
+
+Proof: `TestLongToolNamesAreTheSameInHistoryAndDefinitions`, `TestResponseWithCutToolArguments`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

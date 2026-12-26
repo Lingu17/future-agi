@@ -3,7 +3,9 @@ package anthropic
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -68,11 +70,9 @@ func (t *Translator) RequestToCanonical(body []byte) (*models.ChatCompletionRequ
 	if len(req.Tools) > 0 {
 		oaiTools := make([]models.Tool, 0, len(req.Tools))
 		for _, at := range req.Tools {
-			name := at.Name
-			if len(name) > 64 {
-				short := name[:64]
-				toolNameMapping[short] = name
-				name = short
+			name := shortToolName(at.Name, toolNameMapping)
+			if name != at.Name {
+				toolNameMapping[name] = at.Name
 			}
 			oaiTools = append(oaiTools, models.Tool{
 				Type:           "function",
@@ -234,7 +234,7 @@ func flattenSystem(raw json.RawMessage) (models.Message, error) {
 // Returns multiple messages when the Anthropic turn contains tool_result
 // blocks, which must become separate role:"tool" messages emitted BEFORE
 // the main user message.
-func convertMessage(am AnthropicMsg, _ map[string]string) ([]models.Message, error) {
+func convertMessage(am AnthropicMsg, toolNameMapping map[string]string) ([]models.Message, error) {
 	// Fast path: content is a plain string.
 	var plain string
 	if err := json.Unmarshal(am.Content, &plain); err == nil {
@@ -252,7 +252,7 @@ func convertMessage(am AnthropicMsg, _ map[string]string) ([]models.Message, err
 	case "user":
 		return convertUserMessage(blocks)
 	case "assistant":
-		return convertAssistantMessage(blocks)
+		return convertAssistantMessage(blocks, toolNameMapping)
 	default:
 		// Unknown role: pass through with plain text concatenation.
 		text := extractText(blocks)
@@ -345,11 +345,30 @@ func toolResultBlocks(b ContentBlock) (string, []ContentBlock) {
 	return text, []ContentBlock{{Type: "text", Text: text}}
 }
 
+// maxToolName is the longest function name that OpenAI's API takes.
+const maxToolName = 64
+
+// shortToolName is the name an upstream is sent for a tool: its own, cut to
+// maxToolName. When mapping (short → original) has the cut name for another
+// tool, the end of it is a hash of the whole name instead.
+func shortToolName(name string, mapping map[string]string) string {
+	if len(name) <= maxToolName {
+		return name
+	}
+	short := name[:maxToolName]
+	if original, taken := mapping[short]; !taken || original == name {
+		return short
+	}
+	sum := sha256.Sum256([]byte(name))
+	hash := "_" + hex.EncodeToString(sum[:4])
+	return name[:maxToolName-len(hash)] + hash
+}
+
 // convertAssistantMessage handles role:"assistant" turns. It:
 //   - collects text blocks into message.content
 //   - converts tool_use blocks into message.tool_calls
 //   - skips thinking blocks (those are already in the response path)
-func convertAssistantMessage(blocks []ContentBlock) ([]models.Message, error) {
+func convertAssistantMessage(blocks []ContentBlock, toolNameMapping map[string]string) ([]models.Message, error) {
 	var textParts []string
 	var toolCalls []models.ToolCall
 
@@ -368,7 +387,7 @@ func convertAssistantMessage(blocks []ContentBlock) ([]models.Message, error) {
 				ID:   b.ID,
 				Type: "function",
 				Function: models.FunctionCall{
-					Name:      b.Name,
+					Name:      shortToolName(b.Name, toolNameMapping),
 					Arguments: args,
 				},
 			})
