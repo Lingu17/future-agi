@@ -104,6 +104,9 @@ type Client struct {
 
 	onToolsChanged atomic.Pointer[func(serverID string, tools []Tool)]
 	onListsRead    atomic.Pointer[func()]
+	// Like onToolsChanged, for the other two lists.
+	onResourcesChanged atomic.Pointer[func(serverID string, resources []Resource)]
+	onPromptsChanged   atomic.Pointer[func(serverID string, prompts []Prompt)]
 	// toolsCacheTTL is the config's, or what SetToolsCacheTTL gave since then.
 	toolsCacheTTL atomic.Int64
 	newTTL        chan struct{}
@@ -331,10 +334,10 @@ func (c *Client) handshake(ctx context.Context, t Transport) error {
 	}
 
 	if resourcesOK {
-		c.resources.Store(&resources)
+		c.takeResources(resources)
 	}
 	if promptsOK {
-		c.prompts.Store(&prompts)
+		c.takePrompts(prompts)
 	}
 	c.toolsListed(ctx, toolsErr)
 	if toolsErr == nil {
@@ -585,6 +588,16 @@ func (c *Client) StderrLinesCut() int64 {
 // refresh (list_changed, the TTL, a reconnect) that found a different list.
 func (c *Client) SetOnToolsChanged(fn func(serverID string, tools []Tool)) {
 	c.onToolsChanged.Store(&fn)
+}
+
+// SetOnResourcesChanged is SetOnToolsChanged for the resource list.
+func (c *Client) SetOnResourcesChanged(fn func(serverID string, resources []Resource)) {
+	c.onResourcesChanged.Store(&fn)
+}
+
+// SetOnPromptsChanged is SetOnToolsChanged for the prompt list.
+func (c *Client) SetOnPromptsChanged(fn func(serverID string, prompts []Prompt)) {
+	c.onPromptsChanged.Store(&fn)
 }
 
 // Close disconnects from the upstream server. For a stdio server it returns
@@ -1230,7 +1243,7 @@ func (c *Client) discoverResources(ctx context.Context, t Transport) error {
 	if err != nil {
 		return fmt.Errorf("decode resources/list: %w", err)
 	}
-	c.resources.Store(&resources)
+	c.takeResources(resources)
 	return nil
 }
 
@@ -1244,8 +1257,31 @@ func (c *Client) discoverPrompts(ctx context.Context, t Transport) error {
 	if err != nil {
 		return fmt.Errorf("decode prompts/list: %w", err)
 	}
-	c.prompts.Store(&prompts)
+	c.takePrompts(prompts)
 	return nil
+}
+
+// takeResources caches the list; one that differs from the list held emits the
+// change event.
+func (c *Client) takeResources(resources []Resource) {
+	old := c.resources.Swap(&resources)
+	if old != nil && sameRaw(*old, resources, func(r Resource) []byte { return r.Raw }) {
+		return
+	}
+	if fn := c.onResourcesChanged.Load(); fn != nil {
+		(*fn)(c.serverID, c.Resources())
+	}
+}
+
+// takePrompts is takeResources for the prompts.
+func (c *Client) takePrompts(prompts []Prompt) {
+	old := c.prompts.Swap(&prompts)
+	if old != nil && sameRaw(*old, prompts, func(p Prompt) []byte { return p.Raw }) {
+		return
+	}
+	if fn := c.onPromptsChanged.Load(); fn != nil {
+		(*fn)(c.serverID, c.Prompts())
+	}
 }
 
 // requestRefresh asks for one list refresh; requests coalesce.

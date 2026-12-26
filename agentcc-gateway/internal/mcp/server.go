@@ -174,6 +174,8 @@ func (s *Server) RegisterClient(client *Client) {
 		s.registry.RegisterServer(serverID, tools)
 		s.notifyToolsChanged()
 	})
+	client.SetOnResourcesChanged(s.registry.RegisterResources)
+	client.SetOnPromptsChanged(s.registry.RegisterPrompts)
 }
 
 // UnregisterClient removes an upstream MCP client and its tools.

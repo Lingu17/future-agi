@@ -335,6 +335,8 @@ type fakeUpstream struct {
 	sse        bool   // answer POSTs as SSE streams
 	pageSize   int
 	tools      []json.RawMessage
+	prompts    []json.RawMessage
+	resources  []json.RawMessage
 	sessions   map[string]bool
 	nextSID    int
 	streams    map[chan []byte]bool
@@ -569,9 +571,15 @@ func (f *fakeUpstream) serveMethod(w http.ResponseWriter, r *http.Request, req f
 		_ = json.Unmarshal(req.Params, &p)
 		f.answer(w, r, req, map[string]any{"content": []any{map[string]any{"type": "text", "text": "called " + p.Name}}, "structuredContent": map[string]any{"ok": true}}, nil)
 	case MethodResourcesList:
-		f.answer(w, r, req, map[string]any{"resources": []any{}}, nil)
+		f.mu.Lock()
+		resources := append([]json.RawMessage{}, f.resources...)
+		f.mu.Unlock()
+		f.answer(w, r, req, map[string]any{"resources": resources}, nil)
 	case MethodPromptsList:
-		f.answer(w, r, req, map[string]any{"prompts": []any{}}, nil)
+		f.mu.Lock()
+		prompts := append([]json.RawMessage{}, f.prompts...)
+		f.mu.Unlock()
+		f.answer(w, r, req, map[string]any{"prompts": prompts}, nil)
 	case MethodPing, MethodServerDiscover:
 		f.answer(w, r, req, map[string]any{}, nil)
 	default:

@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Prompts and resources of configured MCP servers stay current
+
+- A prompt or a resource that an MCP server from the gateway's config file adds, changes or
+  removes is so for clients too, after the next refresh of the lists. Before, only tools were;
+  prompts and resources stayed as they were when the gateway started.
+
+**Who notices:** MCP clients of a gateway with `mcp.servers` in its config file.
+
+Proof: `TestRegisterClientFollowsPromptAndResourceChanges`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
