@@ -7,6 +7,19 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Custom prices count cached tokens, and alias factors are stable
+
+- A call at an organization's own price gets the discount for cached input also when the vendor
+  states a cost, as OpenRouter does. Before, cached tokens cost the full input price.
+- When several `cost_tracking.alias_cost_factors` match an alias, the longest one is used. Before,
+  one of them was picked at random for each request.
+
+**Who notices:** organizations with custom prices, whose recorded cost goes down for cached
+input, and operators with overlapping alias factors.
+
+Proof: `TestReportedCost_OrgPriceStillDiscountsCachedTokens`,
+`TestAliasFactorIsThatOfTheLongestPrefix`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

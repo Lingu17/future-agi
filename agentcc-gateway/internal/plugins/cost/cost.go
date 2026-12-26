@@ -360,6 +360,7 @@ func (p *Plugin) applyVendorCost(rc *models.RequestContext, a *models.Attempt, u
 		return
 	}
 	if _, ok := p.orgCard(rc, a, endpointID(rc, a)); ok {
+		u.Cost, u.CostDecimal = nil, ""
 		return // the org's own price wins over any stated cost
 	}
 	vendor := p.reportedVendor(rc)

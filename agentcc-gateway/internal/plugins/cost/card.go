@@ -391,18 +391,19 @@ func otherModelForm(provider, model string) string {
 }
 
 // aliasFactor is the configured cost factor of the request's model alias,
-// or 1.
+// or 1. The longest prefix that matches decides.
 func (p *Plugin) aliasFactor(rc *models.RequestContext) float64 {
 	alias := rc.Metadata["model_alias"]
 	if alias == "" {
 		return 1
 	}
-	for prefix, factor := range p.aliasCostFactors {
-		if strings.HasPrefix(alias, prefix) {
-			return factor
+	longest, factor := -1, 1.0
+	for prefix, f := range p.aliasCostFactors {
+		if len(prefix) > longest && strings.HasPrefix(alias, prefix) {
+			longest, factor = len(prefix), f
 		}
 	}
-	return 1
+	return factor
 }
 
 func scaleCard(c models.PriceCard, f float64) models.PriceCard {
