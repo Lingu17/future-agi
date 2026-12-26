@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Idle MCP sessions leave the gateway's memory
+
+- A gateway that keeps MCP sessions in Redis drops its own copy of a session that is idle for
+  longer than the session limit. Before, memory grew with each client that left without
+  closing its session.
+
+**Who notices:** operators, in the memory that a long-running gateway uses.
+
+Proof: `TestRedisSessionManagerDropsIdleLocalSessions`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
