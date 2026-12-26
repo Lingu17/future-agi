@@ -63,8 +63,10 @@ func NewAzureBackend(cfg AzureConfig) (*AzureBackend, error) {
 // URI format: azure-kv://vault-name/secrets/secret-name
 //
 //	or: azure-kv://secret-name (uses default vault URL)
+//
+// Either may end in #json-field.
 func (a *AzureBackend) Resolve(uri string) (string, error) {
-	_, path, _, err := ParseURI(uri)
+	_, path, field, err := ParseURI(uri)
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +113,7 @@ func (a *AzureBackend) Resolve(uri string) (string, error) {
 		return "", fmt.Errorf("azure: decode response: %w", err)
 	}
 
-	return result.Value, nil
+	return selectField("azure", result.Value, field)
 }
 
 // azureGetToken obtains an access token using client credentials flow.

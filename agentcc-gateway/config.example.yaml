@@ -1191,7 +1191,8 @@ guardrails:
 #       deprecation_date: "2026-12-31"
 #       regions: ["us-east-1", "us-west-2"]
 
-# Pull API keys from external secret stores instead of env vars.
+# Pull the credentials of video from external secret stores instead of env vars,
+# with a URI such as aws-sm://name#field. Other keys take ${ENV_VAR} only.
 # secrets:
 #   vault:
 #     address: "https://vault.example.com"
@@ -1201,7 +1202,9 @@ guardrails:
 #     # app_role_secret: "${VAULT_ROLE_SECRET}"
 #   aws:
 #     region: "us-east-1"
-#     # IAM role is preferred; static creds only for local dev:
+#     # Unset, these come from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, with
+#     # AWS_SESSION_TOKEN for temporary ones. The role of an instance, task or pod
+#     # is not read.
 #     # access_key_id: "${AWS_ACCESS_KEY_ID}"
 #     # secret_access_key: "${AWS_SECRET_ACCESS_KEY}"
 #   gcp: {}

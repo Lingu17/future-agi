@@ -53,8 +53,10 @@ func NewGCPBackend(cfg GCPConfig) (*GCPBackend, error) {
 // URI formats:
 //   - gcp-sm://projects/P/secrets/S/versions/V (full resource name)
 //   - gcp-sm://secret-name (uses default project and "latest" version)
+//
+// Either may end in #json-field.
 func (g *GCPBackend) Resolve(uri string) (string, error) {
-	_, path, _, err := ParseURI(uri)
+	_, path, field, err := ParseURI(uri)
 	if err != nil {
 		return "", err
 	}
@@ -101,7 +103,7 @@ func (g *GCPBackend) Resolve(uri string) (string, error) {
 		return "", fmt.Errorf("gcp: decode payload: %w", err)
 	}
 
-	return string(decoded), nil
+	return selectField("gcp", string(decoded), field)
 }
 
 // gcpAccessToken gets an access token from metadata server or gcloud CLI.

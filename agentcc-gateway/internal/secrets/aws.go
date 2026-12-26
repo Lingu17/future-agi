@@ -27,6 +27,7 @@ type AWSBackend struct {
 	region          string
 	accessKeyID     string
 	secretAccessKey string
+	sessionToken    string // of temporary credentials, which AWS refuses without it
 	client          *http.Client
 }
 
@@ -52,6 +53,11 @@ func NewAWSBackend(cfg AWSConfig) (*AWSBackend, error) {
 		secretKey = os.Getenv("AWS_SECRET_ACCESS_KEY")
 	}
 
+	sessionToken := ""
+	if cfg.AccessKeyID == "" && cfg.SecretAccessKey == "" {
+		sessionToken = os.Getenv("AWS_SESSION_TOKEN")
+	}
+
 	if accessKey == "" || secretKey == "" {
 		return nil, fmt.Errorf("aws: credentials required (config or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY)")
 	}
@@ -60,6 +66,7 @@ func NewAWSBackend(cfg AWSConfig) (*AWSBackend, error) {
 		region:          region,
 		accessKeyID:     accessKey,
 		secretAccessKey: secretKey,
+		sessionToken:    sessionToken,
 		client:          &http.Client{Timeout: 10 * time.Second},
 	}, nil
 }
@@ -105,22 +112,7 @@ func (a *AWSBackend) Resolve(uri string) (string, error) {
 		return "", fmt.Errorf("aws: decode response: %w", err)
 	}
 
-	if field == "" {
-		return result.SecretString, nil
-	}
-
-	// Try to extract a JSON field.
-	var data map[string]interface{}
-	if err := json.Unmarshal([]byte(result.SecretString), &data); err != nil {
-		return "", fmt.Errorf("aws: secret is not JSON, cannot extract field %q", field)
-	}
-
-	val, ok := data[field]
-	if !ok {
-		return "", fmt.Errorf("aws: field %q not found in secret", field)
-	}
-
-	return fmt.Sprintf("%v", val), nil
+	return selectField("aws", result.SecretString, field)
 }
 
 // signRequest adds AWS SigV4 Authorization header.
@@ -132,13 +124,19 @@ func (a *AWSBackend) signRequest(req *http.Request, payload []byte, now time.Tim
 
 	// Canonical request.
 	payloadHash := sha256Hex(payload)
-	canonicalHeaders := fmt.Sprintf("content-type:%s\nhost:%s\nx-amz-date:%s\nx-amz-target:%s\n",
+	tokenHeader, tokenName := "", ""
+	if a.sessionToken != "" {
+		req.Header.Set("X-Amz-Security-Token", a.sessionToken)
+		tokenHeader, tokenName = "x-amz-security-token:"+a.sessionToken+"\n", "x-amz-security-token;"
+	}
+	canonicalHeaders := fmt.Sprintf("content-type:%s\nhost:%s\nx-amz-date:%s\n%sx-amz-target:%s\n",
 		req.Header.Get("Content-Type"),
 		req.URL.Host,
 		amzDate,
+		tokenHeader,
 		req.Header.Get("X-Amz-Target"),
 	)
-	signedHeaders := "content-type;host;x-amz-date;x-amz-target"
+	signedHeaders := "content-type;host;x-amz-date;" + tokenName + "x-amz-target"
 	canonicalRequest := fmt.Sprintf("POST\n/\n\n%s\n%s\n%s",
 		canonicalHeaders, signedHeaders, payloadHash)
 

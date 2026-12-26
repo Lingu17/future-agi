@@ -7,6 +7,19 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Secret URIs for video work with fields in every cloud, and with temporary AWS keys
+
+- `gcp-sm://name#field` and `azure-kv://name#field` give that field of a JSON secret, as the
+  documentation says. Before, the whole secret was used. A field that is not there stops the
+  start with an error.
+- AWS keys from the environment work with `AWS_SESSION_TOKEN`.
+- The example config says that secret URIs are for the credentials of `video`, and no longer that
+  the gateway reads the IAM role of its machine.
+
+**Who notices:** operators who keep the credentials of `video` in a secret manager.
+
+Proof: `TestFieldSelectorWorksForEveryCloud`, `TestAWSSendsTheSessionTokenOfItsCredentials`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

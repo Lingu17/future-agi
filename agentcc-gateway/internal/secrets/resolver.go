@@ -1,6 +1,7 @@
 package secrets
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -75,4 +76,21 @@ func parseScheme(value string) (scheme, rest string) {
 		}
 	}
 	return "", ""
+}
+
+// selectField is the named field of a secret that is a JSON object, or the
+// whole secret for no field. provider names the store in an error.
+func selectField(provider, secret, field string) (string, error) {
+	if field == "" {
+		return secret, nil
+	}
+	var data map[string]interface{}
+	if err := json.Unmarshal([]byte(secret), &data); err != nil {
+		return "", fmt.Errorf("%s: secret is not JSON, cannot extract field %q", provider, field)
+	}
+	val, ok := data[field]
+	if !ok {
+		return "", fmt.Errorf("%s: field %q not found in secret", provider, field)
+	}
+	return fmt.Sprintf("%v", val), nil
 }
