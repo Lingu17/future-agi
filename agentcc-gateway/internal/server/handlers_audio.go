@@ -204,6 +204,44 @@ func (h *Handlers) CreateSpeech(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(audioData)
 }
 
+const maxAudioSize = 25 << 20
+
+func errAudioTooLarge() *models.APIError {
+	return &models.APIError{
+		Status:  http.StatusRequestEntityTooLarge,
+		Type:    models.ErrTypeInvalidRequest,
+		Code:    "file_too_large",
+		Message: "Audio file exceeds maximum size of 25MB",
+	}
+}
+
+// readAudioUpload parses r's form and returns the audio file in it with its
+// name. The form's other fields can be read from r afterwards.
+func readAudioUpload(w http.ResponseWriter, r *http.Request) ([]byte, string, *models.APIError) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxAudioSize+uploadFormOverhead)
+	defer removeFormFiles(r)
+	if err := r.ParseMultipartForm(maxAudioSize); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return nil, "", errAudioTooLarge()
+		}
+		return nil, "", bodyReadRefusal(err, "invalid_form", "Failed to parse multipart form: "+err.Error())
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		return nil, "", models.ErrBadRequest("missing_file", "file is required")
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxAudioSize+1))
+	if err != nil {
+		return nil, "", models.ErrBadRequest("read_error", "Failed to read audio file")
+	}
+	if len(data) > maxAudioSize {
+		return nil, "", errAudioTooLarge()
+	}
+	return data, header.Filename, nil
+}
+
 // CreateTranslation handles POST /v1/audio/translations.
 // Translates audio in any language to English text.
 func (h *Handlers) CreateTranslation(w http.ResponseWriter, r *http.Request) {
@@ -215,31 +253,9 @@ func (h *Handlers) CreateTranslation(w http.ResponseWriter, r *http.Request) {
 	rc.EndpointType = "translation"
 	rc.Metadata["client_ip"] = middleware.ClientIP(r)
 	rc.RequestHeaders = cloneRequestHeaders(r)
-	const maxAudioSize = 25 << 20
-	if err := r.ParseMultipartForm(maxAudioSize); err != nil {
-		models.WriteError(w, bodyReadRefusal(err, "invalid_form", "Failed to parse multipart form: "+err.Error()))
-		return
-	}
-
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		models.WriteError(w, models.ErrBadRequest("missing_file", "file is required"))
-		return
-	}
-	defer file.Close()
-
-	fileData, err := io.ReadAll(io.LimitReader(file, maxAudioSize+1))
-	if err != nil {
-		models.WriteError(w, models.ErrBadRequest("read_error", "Failed to read audio file"))
-		return
-	}
-	if int64(len(fileData)) > maxAudioSize {
-		models.WriteError(w, &models.APIError{
-			Status:  http.StatusRequestEntityTooLarge,
-			Type:    models.ErrTypeInvalidRequest,
-			Code:    "file_too_large",
-			Message: "Audio file exceeds maximum size of 25MB",
-		})
+	fileData, fileName, apiErr := readAudioUpload(w, r)
+	if apiErr != nil {
+		models.WriteError(w, apiErr)
 		return
 	}
 
@@ -258,7 +274,7 @@ func (h *Handlers) CreateTranslation(w http.ResponseWriter, r *http.Request) {
 	req := models.TranslationRequest{
 		Model:          model,
 		FileData:       fileData,
-		FileName:       header.Filename,
+		FileName:       fileName,
 		Prompt:         r.FormValue("prompt"),
 		ResponseFormat: r.FormValue("response_format"),
 		Temperature:    temperature,
@@ -391,31 +407,9 @@ func (h *Handlers) CreateTranscription(w http.ResponseWriter, r *http.Request) {
 	rc.EndpointType = "transcription"
 	rc.Metadata["client_ip"] = middleware.ClientIP(r)
 	rc.RequestHeaders = cloneRequestHeaders(r)
-	const maxAudioSize = 25 << 20
-	if err := r.ParseMultipartForm(maxAudioSize); err != nil {
-		models.WriteError(w, bodyReadRefusal(err, "invalid_form", "Failed to parse multipart form: "+err.Error()))
-		return
-	}
-
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		models.WriteError(w, models.ErrBadRequest("missing_file", "file is required"))
-		return
-	}
-	defer file.Close()
-
-	fileData, err := io.ReadAll(io.LimitReader(file, maxAudioSize+1))
-	if err != nil {
-		models.WriteError(w, models.ErrBadRequest("read_error", "Failed to read audio file"))
-		return
-	}
-	if int64(len(fileData)) > maxAudioSize {
-		models.WriteError(w, &models.APIError{
-			Status:  http.StatusRequestEntityTooLarge,
-			Type:    models.ErrTypeInvalidRequest,
-			Code:    "file_too_large",
-			Message: "Audio file exceeds maximum size of 25MB",
-		})
+	fileData, fileName, apiErr := readAudioUpload(w, r)
+	if apiErr != nil {
+		models.WriteError(w, apiErr)
 		return
 	}
 
@@ -434,7 +428,7 @@ func (h *Handlers) CreateTranscription(w http.ResponseWriter, r *http.Request) {
 	req := models.TranscriptionRequest{
 		Model:                  model,
 		FileData:               fileData,
-		FileName:               header.Filename,
+		FileName:               fileName,
 		Language:               r.FormValue("language"),
 		Prompt:                 r.FormValue("prompt"),
 		ResponseFormat:         r.FormValue("response_format"),

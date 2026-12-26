@@ -7,6 +7,18 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Large uploads leave no files on the gateway's disk
+
+- The temporary files of an upload to `/v1/audio/transcriptions`, `/v1/audio/translations` or
+  `/v1/files` are deleted when the request ends. Before, they stayed until someone deleted them.
+- An audio upload over 25 MB is refused with `413` `file_too_large` as soon as the limit is
+  passed, and the rest of it is not read.
+
+**Who notices:** operators. Files named `multipart-*` that older versions left in the
+gateway's temp directory can be deleted while the gateway is stopped.
+
+Proof: `TestAudioUploadLeavesNoTempFiles`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

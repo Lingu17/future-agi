@@ -135,6 +135,17 @@ const (
 	maxUploadFilenameBytes = 1024
 )
 
+// removeFormFiles deletes the temporary files of r's parsed form. net/http does
+// that only for the Request it made, and the middleware hands on copies of it.
+func removeFormFiles(r *http.Request) {
+	if r.MultipartForm == nil {
+		return
+	}
+	if err := r.MultipartForm.RemoveAll(); err != nil {
+		slog.Warn("failed to remove the temporary files of an upload", "request_id", models.GetRequestID(r.Context()), "error", err)
+	}
+}
+
 // UploadFile handles POST /v1/files.
 func (h *Handlers) UploadFile(w http.ResponseWriter, r *http.Request) {
 	h.serveFiles(w, r, "files.upload", func(orgID string) (any, error) {
@@ -144,6 +155,7 @@ func (h *Handlers) UploadFile(w http.ResponseWriter, r *http.Request) {
 			maxFileSize = limit
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxFileSize+uploadFormOverhead)
+		defer removeFormFiles(r)
 		if err := r.ParseMultipartForm(maxFileSize); err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {
