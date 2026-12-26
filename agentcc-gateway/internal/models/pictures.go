@@ -30,13 +30,23 @@ func KnownForPictures(model string) bool {
 }
 
 // asRead is req as the translation for route reads it. Only chat completions know a
-// function_call and the role function; elsewhere they are a call and its result.
+// function_call and the role function; elsewhere they are a call and its result. The
+// role developer is OpenAI's, on both of its APIs; elsewhere it is the system message.
 func asRead(route ChatRoute, req *ChatCompletionRequest) *ChatCompletionRequest {
-	if route == RouteChat || !slices.ContainsFunc(req.Messages, func(m Message) bool { return m.hasLegacyCall() || m.Role == "function" }) {
+	if route == RouteChat {
 		return req
 	}
 	read := *req
 	read.Messages = NormalizeLegacyFunctionCalls(req.Messages)
+	developer := func(m Message) bool { return m.Role == "developer" }
+	if route != RouteResponses && slices.ContainsFunc(read.Messages, developer) {
+		read.Messages = slices.Clone(read.Messages)
+		for i := range read.Messages {
+			if developer(read.Messages[i]) {
+				read.Messages[i].Role = "system"
+			}
+		}
+	}
 	return &read
 }
 

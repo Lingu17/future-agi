@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### `developer` messages work with every provider
+
+- A chat message with the role `developer` is sent as the system message to Anthropic, Bedrock,
+  Gemini and Cohere, which do not know that role. OpenAI still gets it as it is.
+
+**Who notices:** callers whose SDK sends `developer`, when they choose or fall back to another
+provider.
+
+Proof: `TestMessagesForReadsDeveloperAsSystem`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
