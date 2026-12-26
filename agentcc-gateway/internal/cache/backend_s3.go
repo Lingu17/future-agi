@@ -93,8 +93,8 @@ func (s *S3Backend) Get(key string) (*models.ChatCompletionResponse, bool) {
 		return nil, false
 	}
 
-	// Decompress if gzip.
-	if s.compress || resp.Header.Get("Content-Encoding") == "gzip" {
+	// Go's transport undoes a gzip Content-Encoding by itself, and says so.
+	if !resp.Uncompressed && (s.compress || resp.Header.Get("Content-Encoding") == "gzip") {
 		gr, err := gzip.NewReader(bytes.NewReader(body))
 		if err != nil {
 			return nil, false

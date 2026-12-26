@@ -287,7 +287,13 @@ func (g *GCSBackend) getToken() string {
 
 	// Exchange JWT for access token.
 	form := "grant_type=" + url.QueryEscape("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + jwt
-	resp, err := http.Post(g.tokenURL, "application/x-www-form-urlencoded", strings.NewReader(form))
+	req, err := http.NewRequest(http.MethodPost, g.tokenURL, strings.NewReader(form))
+	if err != nil {
+		slog.Warn("gcs token request error", "error", err)
+		return ""
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := g.client.Do(req)
 	if err != nil {
 		slog.Warn("gcs token exchange error", "error", err)
 		return ""

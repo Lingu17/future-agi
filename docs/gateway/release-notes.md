@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### The S3 cache with `compress` has hits, and the GCS cache cannot hang
+
+- A response cached in S3 with `compress: true` is found again. Before, each lookup missed.
+- The GCS cache asks for its access token within the same time limit as for an entry. Before, a
+  token server that did not answer held up every request that uses the cache.
+
+**Who notices:** operators of a gateway with an S3 or GCS response cache.
+
+Proof: `TestS3BackendReadsWhatItStored`, `TestGCSBackendTokenHasATimeLimit`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

@@ -163,7 +163,7 @@
     "count": 1,
     "reason": "Existing non-personal-MCP module owner at this exact function/count; adding another sender anywhere requires explicit review."
   },
-  "internal/cache/backend_gcs.go|*GCSBackend.getToken|http.Post": {
+  "internal/cache/backend_gcs.go|*GCSBackend.getToken|Do": {
     "count": 1,
     "reason": "Existing non-personal-MCP module owner at this exact function/count; adding another sender anywhere requires explicit review."
   },
