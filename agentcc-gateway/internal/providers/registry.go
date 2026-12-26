@@ -522,7 +522,7 @@ func (r *Registry) resolveWithRouting(model, preferredProvider string, knownOnly
 
 		_, explicitModelRequested := r.modelMap[model]
 		if preferredProvider != "" {
-			routingResult, err = r.router.SelectPreferred(model, preferredProvider, nil)
+			routingResult, err = r.router.SelectPreferred(model, preferredProvider, nil, nil)
 		} else if explicitModelRequested {
 			routingResult, err = r.router.SelectExactModel(model)
 		} else {

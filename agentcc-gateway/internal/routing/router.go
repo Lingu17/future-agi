@@ -325,28 +325,24 @@ func (r *Router) SelectExcluding(model string, exclude map[string]bool) (*Routin
 // SelectPreferred picks preferredProvider for model if it is a configured,
 // healthy, non-excluded target whose circuit breaker is not refusing. When
 // preferredProvider is unavailable or empty, it falls back seamlessly to the
-// normal routing strategy. Used for sticky prompt_cache_key affinity so
+// normal routing strategy. independent widens health as in SelectForScope.
+// Used for sticky prompt_cache_key affinity so
 // repeated turns land on the warm prompt-cache backend while still failing
 // over automatically on outages or open circuits.
-func (r *Router) SelectPreferred(model, preferredProvider string, exclude map[string]bool) (*RoutingResult, error) {
+func (r *Router) SelectPreferred(model, preferredProvider string, exclude map[string]bool, independent func(string) bool) (*RoutingResult, error) {
 	if preferredProvider != "" && (exclude == nil || !exclude[preferredProvider]) {
-		r.mu.RLock()
-		targets := r.modelTargets[model]
 		var found *RoutingTarget
-		for i := range targets {
-			t := targets[i]
-			if t.ProviderID == preferredProvider && t.Healthy {
-				cp := t
-				found = &cp
+		for _, t := range r.Snapshot(model).targets {
+			if t.ProviderID == preferredProvider && pickable(t, model, false, independent) {
+				t.Healthy = true
+				found = &t
 				break
 			}
 		}
-		strategy := r.defaultStrategy
-		r.mu.RUnlock()
 
 		if found != nil {
 			refused := false
-			if cas, ok := strategy.(*circuitAwareStrategy); ok && cas.reg != nil {
+			if cas, ok := r.defaultStrategy.(*circuitAwareStrategy); ok && cas.reg != nil {
 				refused = cas.reg.Refuses(found.ProviderID, found.ModelFor(model))
 			}
 			if !refused {
@@ -357,7 +353,7 @@ func (r *Router) SelectPreferred(model, preferredProvider string, exclude map[st
 			}
 		}
 	}
-	return r.selectMatching(model, exclude, false)
+	return r.SelectForScope(model, exclude, false, independent)
 }
 
 // TargetCount returns the number of routing targets for a model.

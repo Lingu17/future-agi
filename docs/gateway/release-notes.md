@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A pinned request works with the organization's own key
+
+- A request with a `prompt_cache_key` goes to a provider for which the organization has its own
+  key, also while the operator's key for that provider fails. Before, it could be refused with
+  `all_providers_unavailable`, while the same request without the field was served.
+
+**Who notices:** organizations with their own provider keys.
+
+Proof: `TestPreferredProviderKeepsTheIndependentHealth`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

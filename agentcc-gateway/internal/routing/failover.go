@@ -319,7 +319,7 @@ func (f *Failover) executeObserved(ctx context.Context, model string, call Failo
 		var result *RoutingResult
 		var err error
 		if preferred != "" && !excluded[preferred] {
-			result, err = f.router.SelectPreferred(model, preferred, excluded)
+			result, err = f.router.SelectPreferred(model, preferred, excluded, f.independentHealth)
 		} else if f.independentHealth != nil {
 			result, err = f.router.SelectForScope(model, excluded, false, f.independentHealth)
 		} else if len(excluded) == 0 {
