@@ -229,7 +229,9 @@ func (s *RedisIdempotencyStore) Claim(ctx context.Context, org, key, fingerprint
 	if json.Unmarshal(existing, &entry) != nil || entry.Owner == "" || entry.Fingerprint == "" || (entry.State != IdempotencyInProgress && entry.State != IdempotencyFinished) {
 		return IdempotencyEntry{}, false, errIdempotencyUnavailable
 	}
-	return entry, false, nil
+	// The client sends SET NX again when the connection drops before its answer,
+	// and then finds the entry of the first one, which is this claim's own.
+	return entry, entry.Owner == owner && entry.State == IdempotencyInProgress, nil
 }
 
 // Both terminal operations compare the immutable owner and in-progress state.

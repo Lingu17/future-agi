@@ -7,6 +7,18 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A lost Redis answer does not skip batch items or block a retry
+
+- When the connection to Redis drops while a batch item starts, the item is sent. Before, it
+  could stay without a result in a batch that says `completed`.
+- A request with an idempotency key is not refused as `in progress` because of itself.
+- The log spool counts a batch once, so it does not drop waiting logs too early.
+
+**Who notices:** operators whose connection to Redis is not always stable.
+
+Proof: `TestMarkStartedAnswersAResentScriptAsTheFirstTime`,
+`TestRedisIdempotencyClaimKnowsItsOwnEntry`, `TestPutOfTheSameBatchCountsItsBytesOnce`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

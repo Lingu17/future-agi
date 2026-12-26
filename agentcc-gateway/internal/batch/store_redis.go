@@ -2,6 +2,7 @@ package batch
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -31,7 +32,7 @@ type RedisRunner interface {
 //	{id}:meta     hash   owner, status, total, max_conc, created_ns, completed_ns, cancel, fence, accepted, request_hash, key_id, key_print, caller
 //	{id}:req      string the requests (deleted when the batch is terminal)
 //	{id}:res      hash   item index -> result JSON (first write wins)
-//	{id}:started  hash   item index -> fence that sent it upstream
+//	{id}:started  hash   item index -> "fence:call" that sent it upstream
 //	{id}:lease    string "owner:fence", with a TTL; the executor's lease
 //	{id}:used     string marks the id as used until CreatedAt + maxAge, so an id
 //	                     derived from an idempotency key is not reused when the
@@ -183,7 +184,10 @@ if redis.call('GET', KEYS[1]) ~= ARGV[1] .. ':' .. ARGV[2] then return -1 end
 local remaining = redis.call('PTTL', KEYS[3])
 if remaining <= 0 then return -1 end
 if redis.call('HGET', KEYS[3], 'cancel') == '1' then return -2 end
-if redis.call('HSETNX', KEYS[2], ARGV[3], ARGV[2]) == 0 then return 0 end
+local mark = ARGV[2] .. ':' .. ARGV[5]
+if redis.call('HSETNX', KEYS[2], ARGV[3], mark) == 0 then
+  return redis.call('HGET', KEYS[2], ARGV[3]) == mark and 1 or 0
+end
 redis.call('PEXPIRE', KEYS[2], math.min(remaining, tonumber(ARGV[4])))
 return 1
 `)
@@ -558,11 +562,15 @@ func (s *RedisStore) Unleased(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
+// MarkStarted marks the item with a word of this call's own. The client sends
+// the script again when the connection drops before its answer; the second run
+// knows the mark of the first by it.
 func (s *RedisStore) MarkStarted(ctx context.Context, l Lease, idx int, maxAge time.Duration) (bool, error) {
 	var res int64
+	call := rand.Text()
 	err := s.do("mark started", func(rdb redis.UniversalClient) error {
 		var err error
-		res, err = markStartedScript.Run(ctx, rdb, []string{s.key(l.ID, "lease"), s.key(l.ID, "started"), s.key(l.ID, "meta")}, l.Owner, l.Fence, idx, maxAge.Milliseconds()).Int64()
+		res, err = markStartedScript.Run(ctx, rdb, []string{s.key(l.ID, "lease"), s.key(l.ID, "started"), s.key(l.ID, "meta")}, l.Owner, l.Fence, idx, maxAge.Milliseconds(), call).Int64()
 		return err
 	})
 	if err != nil {

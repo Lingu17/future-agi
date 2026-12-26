@@ -200,6 +200,8 @@ end
 // max bytes, known.
 var putScript = redis.NewScript(evictLua + `
 local id = ARGV[3]
+-- What a first run of this script has stored already, when the client sends it again.
+local held = redis.call('HSTRLEN', KEYS[1], id)
 redis.call('HSET', KEYS[1], id, ARGV[4])
 redis.call('HSET', KEYS[4], id, ARGV[5])
 redis.call('ZADD', KEYS[2], ARGV[6], id)
@@ -209,7 +211,7 @@ if redis.call('SCARD', KEYS[6]) >= redis.call('HLEN', KEYS[1]) then
   end
 end
 redis.call(ARGV[8] == '1' and 'SADD' or 'SREM', KEYS[6], id)
-local total = redis.call('INCRBY', KEYS[5], string.len(ARGV[4]))
+local total = redis.call('INCRBY', KEYS[5], string.len(ARGV[4]) - held)
 local evicted = 0
 local evictedRecords = 0
 local max = tonumber(ARGV[7])
