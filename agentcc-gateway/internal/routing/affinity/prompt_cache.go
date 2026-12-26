@@ -93,9 +93,9 @@ func (s *PromptCacheStore) tenantLRU(orgID string, create bool) *LRU[string] {
 		return lru
 	}
 	if len(s.tenants) >= s.maxTenants {
-		// Prune any empty tenant partitions first before rejecting/recycling.
+		// Prune the partitions with no fresh pin first before rejecting/recycling.
 		for k, existing := range s.tenants {
-			if existing.Len() == 0 {
+			if existing.DropExpired() == 0 {
 				delete(s.tenants, k)
 			}
 		}

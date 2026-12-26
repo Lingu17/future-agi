@@ -87,6 +87,19 @@ func (c *LRU[V]) Len() int {
 	return len(c.items)
 }
 
+// DropExpired removes the expired entries and returns how many are left.
+func (c *LRU[V]) DropExpired() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.now()
+	for _, el := range c.items {
+		if !now.Before(el.Value.(*lruEntry[V]).expires) {
+			c.removeLocked(el)
+		}
+	}
+	return len(c.items)
+}
+
 func (c *LRU[V]) getLocked(key string) (V, bool) {
 	var zero V
 	el, ok := c.items[key]

@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### `prompt_cache_key` works for every organization on a busy gateway
+
+- A gateway that has pinned requests for its limit of organizations makes room when their pins
+  expire. Before, organizations that came later got no pins until a restart.
+
+**Who notices:** operators with many organizations: more prompt cache hits.
+
+Proof: `TestExpiredTenantsMakeRoomForNewOnes`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
