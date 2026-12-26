@@ -193,7 +193,7 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *models.ChatCompletio
 
 // StreamChatCompletion adapts the non-streaming Pegasus analyze call into a
 // single-chunk stream. The TwelveLabs /analyze endpoint used here is synchronous,
-// so we emit the full result as one delta followed by a stop chunk.
+// so we emit the full result as one delta followed by a finish chunk.
 func (p *Provider) StreamChatCompletion(ctx context.Context, req *models.ChatCompletionRequest) (<-chan models.StreamChunk, <-chan error) {
 	chunks := make(chan models.StreamChunk, 2)
 	errs := make(chan error, 1)
@@ -209,13 +209,16 @@ func (p *Provider) StreamChatCompletion(ctx context.Context, req *models.ChatCom
 		}
 
 		var content string
+		finish := "stop"
 		if len(resp.Choices) > 0 {
+			if reason := resp.Choices[0].FinishReason; reason != "" {
+				finish = reason
+			}
 			// Choice.Message.Content is raw JSON (a JSON string); unwrap it.
 			_ = json.Unmarshal(resp.Choices[0].Message.Content, &content)
 		}
 
 		role := "assistant"
-		stop := "stop"
 		select {
 		case chunks <- models.StreamChunk{
 			ID:      resp.ID,
@@ -237,7 +240,7 @@ func (p *Provider) StreamChatCompletion(ctx context.Context, req *models.ChatCom
 			Object:  "chat.completion.chunk",
 			Created: resp.Created,
 			Model:   resp.Model,
-			Choices: []models.StreamChoice{{Index: 0, Delta: models.Delta{}, FinishReason: &stop}},
+			Choices: []models.StreamChoice{{Index: 0, Delta: models.Delta{}, FinishReason: &finish}},
 			Usage:   resp.Usage,
 		}:
 		case <-ctx.Done():

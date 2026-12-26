@@ -7,6 +7,14 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A streamed TwelveLabs answer says why it ended
+
+- A streamed answer that its token limit cut ends with the `finish_reason` `length`, not `stop`.
+
+**Who notices:** callers who stream from TwelveLabs.
+
+Proof: `TestStreamChatCompletionKeepsTheFinishReason`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
