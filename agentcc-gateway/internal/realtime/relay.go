@@ -44,6 +44,9 @@ type RelayConfig struct {
 	// and terminate both connections without forwarding the refused frames.
 	FilterClient   func(messageType int, data []byte) ([]Frame, error)
 	FilterProvider func(messageType int, data []byte) ([]Frame, error)
+	// FlushProvider, when set, gives the frames FilterProvider still holds once the
+	// provider has ended the session. Errors are as a filter's.
+	FlushProvider func() ([]Frame, error)
 }
 
 func (c RelayConfig) idleTimeout() time.Duration {
@@ -255,6 +258,7 @@ func (r *Relay) readFromProvider() {
 			// Speech vendors send their final results right before closing, so the session ends
 			// only after writeToClient has delivered everything queued.
 			r.providerClosed.Store(true)
+			r.flushProvider()
 			return
 		}
 		r.session.ProviderConn.SetReadDeadline(time.Now().Add(r.config.idleTimeout()))
@@ -268,14 +272,34 @@ func (r *Relay) readFromProvider() {
 				return
 			}
 		}
-		for _, frame := range frames {
-			select {
-			case r.providerToClient <- relayMessage{frame.MessageType, frame.Data}:
-			case <-r.session.StopChan():
-				return
-			}
+		if !r.queueForClient(frames) {
+			return
 		}
 	}
+}
+
+// queueForClient reports false when the session has ended.
+func (r *Relay) queueForClient(frames []Frame) bool {
+	for _, frame := range frames {
+		select {
+		case r.providerToClient <- relayMessage{frame.MessageType, frame.Data}:
+		case <-r.session.StopChan():
+			return false
+		}
+	}
+	return true
+}
+
+func (r *Relay) flushProvider() {
+	if r.config.FlushProvider == nil || r.session.IsClosed() {
+		return
+	}
+	frames, err := r.config.FlushProvider()
+	if err != nil {
+		r.refuseClient(err)
+		return
+	}
+	r.queueForClient(frames)
 }
 
 func (r *Relay) writeToClient() {

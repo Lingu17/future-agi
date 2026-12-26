@@ -7,6 +7,18 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Speech sessions with guardrails keep their last transcript
+
+- The last words of a Deepgram transcription arrive also when Deepgram closes the session
+  without `speech_final`. They are checked first, as all others.
+- `finalize` and `done` work in a Cartesia transcription that has a guardrail. Before, Cartesia's
+  answer to them ended the session.
+
+**Who notices:** organizations with a guardrail on transcripts.
+
+Proof: `TestSpeechGuardrailsReleaseTheLastTranscript`,
+`TestFinalSegmentsAreCheckedAndReleasedAtTheEnd`, `TestCartesiaAcknowledgementsPassThrough`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

@@ -266,6 +266,13 @@ func (h *Handlers) relaySpeech(w http.ResponseWriter, r *http.Request, vendor, p
 	}
 	if session.Kind == speech.Transcription && speechPolicy.Has(guardrails.StagePost) {
 		relayConfig.FilterProvider = inspector.Provider
+		relayConfig.FlushProvider = func() ([]realtime.Frame, error) {
+			frames, err := inspector.ProviderEnd()
+			if err == nil && len(frames) > 0 {
+				err = speechPolicy.Current()
+			}
+			return frames, err
+		}
 	}
 	// The session is bound to one revision of the org's guardrail config. Once
 	// a newer published revision changes what the session binds from

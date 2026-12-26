@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -259,6 +260,9 @@ func (g *SpeechGuardrails) Provider(kind int, data []byte) ([]Frame, error) {
 			return nil, speechRefused()
 		}
 	}
+	if (event.Type == "flush_done" || event.Type == "done") && isAcknowledgement(data) {
+		return []Frame{frame}, nil
+	}
 	// Cartesia STT emits complete text in is_final transcript events. The turns
 	// protocol is refused at admission until it has a separately supported parser.
 	if event.Type != "transcript" {
@@ -271,4 +275,30 @@ func (g *SpeechGuardrails) Provider(kind int, data []byte) ([]Frame, error) {
 		return nil, err
 	}
 	return g.release("", guardrails.StagePost)
+}
+
+// isAcknowledgement reports whether a Cartesia event has nothing but its kind
+// and its request, so no text a check would have to see.
+func isAcknowledgement(data []byte) bool {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return false
+	}
+	delete(fields, "type")
+	delete(fields, "request_id")
+	return len(fields) == 0
+}
+
+// ProviderEnd checks and releases what is still held when the provider ends the
+// session: Deepgram may close after a final segment without ending its utterance.
+func (g *SpeechGuardrails) ProviderEnd() ([]Frame, error) {
+	var frames []Frame
+	for _, id := range slices.Sorted(maps.Keys(g.pending)) {
+		released, err := g.release(id, guardrails.StagePost)
+		if err != nil {
+			return nil, err
+		}
+		frames = append(frames, released...)
+	}
+	return frames, nil
 }
