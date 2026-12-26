@@ -521,3 +521,34 @@ func TestManagedKeyNotChargedOnCacheHit(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// TestCacheHitKindsVoidAndRecordNoSpend covers the cache kinds the cache
+// plugin can answer from beside the exact layer: a semantic (fuzzy) match and
+// a conditional If-None-Match revalidation. Each sets Flags.CacheHit and a
+// "hit_" cache_status, and none of them may deduct credits: only the provider
+// call that populated the cache draws them.
+func TestCacheHitKindsVoidAndRecordNoSpend(t *testing.T) {
+	for _, cacheStatus := range []string{"hit_semantic", "hit_conditional"} {
+		t.Run(cacheStatus, func(t *testing.T) {
+			g := newManagedGateway(t, 1_000_000)
+			rc := managedRequest("req-1", 100)
+			defer rc.Release()
+			g.plugin.ProcessRequest(context.Background(), rc)
+			rc.Flags.CacheHit = true
+			rc.Metadata["cache_status"] = cacheStatus
+			rc.Metadata["cost"] = "0.000000"
+			rc.Metadata["cost_source"] = "cache_hit"
+			rc.Billing.BilledMicros = 5_000 // what the stored response once cost
+
+			g.plugin.ProcessResponse(context.Background(), rc)
+
+			out := g.mem.Outbox(testOrg)
+			if len(out) != 1 || out[0]["kind"] != billing.KindVoid || out[0]["billed_micros"] != "0" {
+				t.Fatalf("outbox = %v, want one void record", out)
+			}
+			if a := g.account(t); a.HeldMicros != 0 || a.SpentMicros != 0 {
+				t.Fatalf("account = %+v, want nothing held and nothing spent", a)
+			}
+		})
+	}
+}
