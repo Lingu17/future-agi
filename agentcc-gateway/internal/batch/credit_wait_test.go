@@ -368,7 +368,8 @@ func TestACancelOnAnotherReplicaStopsAnItemThatWaitsForCredit(t *testing.T) {
 
 func TestPlacesOpenAgainWhenCreditIsFree(t *testing.T) {
 	inEachMode(t, func(t *testing.T, store ReplicatedStore) {
-		c := newCredit(1, time.Millisecond)
+		// Longer than a store's answer takes, or ten calls never overlap.
+		c := newCredit(1, 5*time.Millisecond)
 		b := runCreditBatch(t, store, c.handle, quickWait, namedRequests(1000))
 		waitFor(t, "50 calls", func() bool { _, sent, _ := c.seen(); return sent > 50 })
 		c.change(9)
