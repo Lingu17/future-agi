@@ -556,6 +556,7 @@ func (h *Handlers) handleGenAIStream(ctx context.Context, w http.ResponseWriter,
 
 	var usage genaifmt.StreamUsageScanner
 	var outputChars int
+	var grounding *models.ServerToolUsage // of the latest event that reports it
 	// The text the stream sends, for an output check that reads the answer.
 	answer := newSSEAnswer(rc.Flags.AnswerReaders != 0, newGenAIEvents)
 	// A stream that a blocking check on the answer reads is held until the
@@ -568,6 +569,7 @@ func (h *Handlers) handleGenAIStream(ctx context.Context, w http.ResponseWriter,
 	finalize := func(detach bool) {
 		closeStream()
 		applyGenAIStreamUsageWithEstimate(rc, &usage, outputChars)
+		applyGenAIGrounding(rc, grounding)
 		answer.giveTo(rc)
 		held.beforeChecks(rc, answer.complete())
 		h.endNativeAttempt(nativeAttempt, nativeReason)
@@ -691,6 +693,9 @@ func (h *Handlers) handleGenAIStream(ctx context.Context, w http.ResponseWriter,
 			ttft.Write(ev.Raw)
 			if upstreamErr == nil {
 				outputChars += genaiEventOutputChars(ev.Data())
+				if g := geminiprov.GroundingUsage(ev.Data()); g != nil {
+					grounding = g
+				}
 			}
 			var out []byte
 			if upstreamErr != nil {
@@ -749,16 +754,21 @@ func applyGenAIUsage(rc *models.RequestContext, respBody []byte) {
 	if completionTokens > 0 {
 		rc.Metadata["output_tokens"] = strconv.Itoa(completionTokens)
 	}
-	// Grounding is metered (and marks eval_export forbidden, Gemini API
-	// terms) even when the body reports no tokens.
-	grounding := geminiprov.GroundingUsage(respBody)
-	if metered == nil && grounding == nil {
+	if metered != nil {
+		setUsageResponse(rc, metered)
+	}
+	applyGenAIGrounding(rc, geminiprov.GroundingUsage(respBody))
+}
+
+// applyGenAIGrounding meters an answer's grounding, which also marks
+// eval_export forbidden (Gemini API terms), even when it reports no tokens.
+func applyGenAIGrounding(rc *models.RequestContext, grounding *models.ServerToolUsage) {
+	if grounding == nil {
 		return
 	}
-	if metered == nil {
-		metered = &models.Usage{}
+	if rc.Response == nil || rc.Response.Usage == nil {
+		setUsageResponse(rc, &models.Usage{})
 	}
-	setUsageResponse(rc, metered)
 	rc.Response.Usage.ServerToolUse = grounding
 }
 

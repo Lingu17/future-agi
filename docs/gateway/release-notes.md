@@ -7,6 +7,19 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Native Gemini streams report all their usage
+
+- A streamed answer with a picture, or another event over 16 KB, is priced on the tokens that
+  Gemini counted. Before, the counts were lost and the price was an estimate.
+- The searches of a streamed answer with Google Search are metered, and the answer is kept out
+  of eval exports, as when it is not streamed.
+
+**Who notices:** callers of `streamGenerateContent`. Their cost can change: it now has the real
+tokens and the searches.
+
+Proof: `TestStreamUsageScannerReadsAnEventOfAnySize`,
+`TestNativeGenAIGroundingMarksEvalExportForbidden`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

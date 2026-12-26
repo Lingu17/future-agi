@@ -103,11 +103,22 @@ func (c *evidenceCapture) ProcessResponse(_ context.Context, rc *models.RequestC
 // Through the real handler and the cost plugin: a grounded native
 // generateContent response is marked eval_export forbidden.
 func TestNativeGenAIGroundingMarksEvalExportForbidden(t *testing.T) {
+	for _, action := range []string{"generateContent", "streamGenerateContent?alt=sse"} {
+		t.Run(action, func(t *testing.T) { groundingMarksEvalExportForbidden(t, action) })
+	}
+}
+
+func groundingMarksEvalExportForbidden(t *testing.T, action string) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/v1/models" {
 			_, _ = w.Write([]byte(`{"data":[]}`))
 			return
+		}
+		if strings.Contains(action, "sse") {
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = w.Write([]byte("data: "))
+			defer w.Write([]byte("\n\ndata: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"\"}]},\"finishReason\":\"STOP\"}]}\n\n"))
 		}
 		_, _ = w.Write([]byte(`{"candidates":[{"content":{"role":"model","parts":[{"text":"x"}]},"finishReason":"STOP",` +
 			`"groundingMetadata":{"webSearchQueries":["q"],"groundingChunks":[{"web":{"uri":"https://e.example","title":"e"}}]}}],` +
@@ -130,7 +141,7 @@ func TestNativeGenAIGroundingMarksEvalExportForbidden(t *testing.T) {
 	srv := New(cfg, "", registry, engine, keyStore, nil, nil, nil, mdb, nil, nil)
 	srv.ready.Store(true)
 
-	req := httptest.NewRequest(http.MethodPost, "/v1beta/models/gemini-2.5-pro:generateContent",
+	req := httptest.NewRequest(http.MethodPost, "/v1beta/models/gemini-2.5-pro:"+action,
 		strings.NewReader(`{"contents":[{"role":"user","parts":[{"text":"news?"}]}],"tools":[{"google_search":{}}]}`))
 	req.Header.Set("Authorization", "Bearer w2c-genai-key")
 	req.Header.Set("Content-Type", "application/json")

@@ -82,7 +82,7 @@ func readingEvidence(body []byte, terminal bool) (*models.Usage, bool) {
 func (s *StreamUsageScanner) UsageEvidence() *models.Usage {
 	var usage *models.Usage
 	terminal := false
-	for _, line := range sseDataLines(s.tail) {
+	for _, line := range s.events() {
 		var reading *models.Usage
 		reading, terminal = readingEvidence(line, terminal)
 		usage = models.MergeUsage(usage, reading)
