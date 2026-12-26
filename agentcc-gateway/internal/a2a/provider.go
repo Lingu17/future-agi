@@ -72,7 +72,7 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *models.ChatCompletio
 	if !ok {
 		return nil, fmt.Errorf("a2a provider: agent %q not found in registry", agentName)
 	}
-	if !agent.Healthy() {
+	if !agent.available() {
 		return nil, fmt.Errorf("a2a provider: agent %q is unhealthy", agentName)
 	}
 

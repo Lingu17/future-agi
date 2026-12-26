@@ -7,6 +7,17 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### An A2A agent that was unreachable comes back by itself
+
+- After a failed connection, requests to an A2A agent are refused for 30 seconds. The next one
+  is sent, and when the agent answers it is in service again. Before, that took a restart.
+- A caller who cancels a request does not take the agent out of service for others.
+
+**Who notices:** callers of `a2a/` models. They have nothing to do.
+
+Proof: `TestACanceledCallLeavesTheAgentInService`, `TestAnUnreachableAgentIsTriedAgain`,
+`TestAnAgentWhoseCardIsLateIsOutOfService`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

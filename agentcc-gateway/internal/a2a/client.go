@@ -103,7 +103,9 @@ func (c *Client) SendMessage(ctx context.Context, msg *Message) (*Task, error) {
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		c.agent.healthy.Store(false)
+		if ctx.Err() == nil { // a caller that gave up says nothing about the agent
+			c.agent.unreachable()
+		}
 		return nil, fmt.Errorf("http request: %w", models.RedactURLError(err))
 	}
 	defer resp.Body.Close()

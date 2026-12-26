@@ -21,7 +21,12 @@ type Agent struct {
 	Skills      []Skill `json:"skills,omitempty"`
 	card        atomic.Pointer[AgentCard]
 	healthy     atomic.Bool
+	failedAt    atomic.Int64 // when it could last not be reached, in Unix nanoseconds
 }
+
+// agentRetryAfter is how long an agent that could not be reached is refused
+// without a call. The next request after that finds out whether it is back.
+const agentRetryAfter = 30 * time.Second
 
 // Card returns the last fetched agent card, if any.
 // Safe for concurrent use with FetchCards.
@@ -32,6 +37,18 @@ func (a *Agent) Card() *AgentCard {
 // Healthy returns whether this agent is reachable.
 func (a *Agent) Healthy() bool {
 	return a.healthy.Load()
+}
+
+// available reports whether a request may go to the agent: it is healthy, or
+// it is time to try it again.
+func (a *Agent) available() bool {
+	return a.Healthy() || time.Since(time.Unix(0, a.failedAt.Load())) >= agentRetryAfter
+}
+
+// unreachable takes the agent out of service for agentRetryAfter.
+func (a *Agent) unreachable() {
+	a.failedAt.Store(time.Now().UnixNano())
+	a.healthy.Store(false)
 }
 
 // Registry manages configured external A2A agents.
@@ -131,7 +148,7 @@ func (r *Registry) FetchCards(ctx context.Context) {
 			if err != nil {
 				slog.Warn("a2a: failed to fetch agent card", "agent", a.Name,
 					"url", models.RedactCredentials(cardURL), "error", models.RedactSecrets(err.Error()))
-				a.healthy.Store(false)
+				a.unreachable()
 				return
 			}
 			defer resp.Body.Close()
