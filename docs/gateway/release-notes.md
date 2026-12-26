@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A budget hold that Redis did not confirm is given back
+
+- When Redis is slow to confirm the hold of a call on a budget of the config file, the hold is
+  still released when the call ends. Before, it took up budget until it expired.
+
+**Who notices:** operators who set `budgets` and use Redis: fewer calls are refused after Redis
+was slow.
+
+Proof: `TestAHoldWithAnUnknownOutcomeIsGivenBack`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

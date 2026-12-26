@@ -355,8 +355,11 @@ func (t *Tracker) ReserveBudgetUsersRouted(ctx context.Context, team string, use
 			if h.lb.limit <= 0 && modelLimit <= 0 {
 				continue
 			}
-			_, allowed, ok := dh.ReserveHold("", "global_"+h.level, k, h.lb.period, h.model, holdID, estimatedCost, h.lb.limit, modelLimit, ttl, false)
+			spec := durableHoldSpec{level: "global_" + h.level, key: k, period: h.lb.period, model: h.model, holdID: holdID}
+			_, allowed, ok := dh.ReserveHold("", spec.level, k, h.lb.period, h.model, holdID, estimatedCost, h.lb.limit, modelLimit, ttl, false)
 			if !ok {
+				// The hold may have been placed all the same, so the release takes it back.
+				durableHolds = append(durableHolds, spec)
 				result.StoreUnavailable = true
 				continue
 			}
@@ -376,13 +379,7 @@ func (t *Tracker) ReserveBudgetUsersRouted(ctx context.Context, team string, use
 				result.setBlockedLevel(h.level, h.key, h.lb.period, now)
 				return result, nil
 			}
-			durableHolds = append(durableHolds, durableHoldSpec{
-				level:  "global_" + h.level,
-				key:    k,
-				period: h.lb.period,
-				model:  h.model,
-				holdID: holdID,
-			})
+			durableHolds = append(durableHolds, spec)
 		}
 	}
 
