@@ -247,7 +247,7 @@ func (e *entry) refreshLoop() bool {
 	e.mu.Lock()
 	client, follows := e.client, e.follows
 	e.mu.Unlock()
-	if life, ok := client.(interface{ CredentialLifetime() context.Context }); ok && life.CredentialLifetime() != nil && e.spec().sharedOAuth {
+	if life, ok := client.(interface{ CredentialLifetime() context.Context }); ok && life.CredentialLifetime() != nil {
 		ended = life.CredentialLifetime().Done()
 	}
 	var ticks <-chan time.Time

@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### MCP servers with a shared key come back after a short Redis failure
+
+- An organization's MCP server that uses a shared API key or token connects again when Redis is
+  back. Before, its calls failed with `needs_reauth` until a config change or a restart.
+- A revoked credential stays refused.
+
+**Who notices:** organizations with such servers.
+
+Proof: `TestPushedCredentialReconnectsAfterItsGrantIsWithdrawn`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

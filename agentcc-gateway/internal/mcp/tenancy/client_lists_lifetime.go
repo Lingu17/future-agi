@@ -91,7 +91,7 @@ func (t *timeoutClient) Close() error {
 	return t.UpstreamClient.Close()
 }
 
-// CredentialLifetime lets the entry reconnect a shared OAuth client when its
-// pinned grant ends. Retained handles keep their original, ended lifetime.
+// CredentialLifetime lets the entry reconnect a client with a shared credential
+// when its pinned grant ends. Retained handles keep their original, ended lifetime.
 func (t *timeoutClient) CredentialLifetime() context.Context       { return t.life }
 func (t *timeoutClient) CheckCredential(ctx context.Context) error { return t.finish(ctx, nil) }
