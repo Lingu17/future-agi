@@ -207,14 +207,17 @@ func KeyAuthScoped(keyStore *auth.KeyStore, enabled bool, ipACL *ipacl.Plugin, s
 			// Then the key's org's ip_acl and the key's allowed_ips.
 			var identity auth.Identity
 			var metadata map[string]string
+			var allowedIPs []string
 			if auth.DelegatedPrincipal(r.Context()) != nil {
 				identity = auth.Identity{KeyID: apiKey.ID, OrgID: apiKey.Metadata["org_id"]}
 				metadata = apiKey.Metadata
+				allowedIPs = apiKey.AllowedIPs
 			} else {
 				identity = keyStore.Identity(apiKey)
 				metadata = keyStore.MetadataOf(apiKey)
+				allowedIPs = keyStore.Snapshot(apiKey).AllowedIPs
 			}
-			if err := ipACL.CheckClient(clientIP, identity.OrgID, apiKey.AllowedIPs, requestID); err != nil {
+			if err := ipACL.CheckClient(clientIP, identity.OrgID, allowedIPs, requestID); err != nil {
 				writeGateError(w, r, err)
 				return
 			}

@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A change of a key's `allowed_ips` is safe while the key is in use
+
+- The check of `allowed_ips` in front of files, native and MCP routes reads one whole version of
+  the list while an admin changes it.
+
+**Who notices:** nobody should.
+
+Proof: `TestKeyGateDoesNotRaceAKeyUpdate`, with the race detector.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
