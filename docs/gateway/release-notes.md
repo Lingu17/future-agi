@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### Many GitHub or Gmail events do not stop Slack and Stripe triggers
+
+- An organization that has received thousands of GitHub or Gmail events still receives those of
+  Slack and Stripe. Before, they were refused with `503` `trigger_queue_full`.
+
+**Who notices:** organizations with triggers of several vendors.
+
+Proof: `TestKeysKeptForGoodDoNotRefuseOtherVendors`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

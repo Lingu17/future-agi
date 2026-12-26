@@ -331,7 +331,10 @@ func (s *Service) update(ctx context.Context, org string, maxBytes int, tooBig *
 				ephemeralAfter++
 			}
 		}
-		if (len(state.Jobs) > jobsBefore && state.queued() > maxKeptEvents+firstWaitingEvents) || ephemeralAfter > 10000 || (len(state.Replays) > 10000 && ephemeralAfter > ephemeralBefore) {
+		// The kept keys can pass the limit on their own. Those that expire then
+		// still have half of it, so one vendor's events do not refuse another's.
+		overLimit := len(state.Replays) > 10000 && ephemeralAfter > ephemeralBefore && ephemeralAfter > 5000
+		if (len(state.Jobs) > jobsBefore && state.queued() > maxKeptEvents+firstWaitingEvents) || ephemeralAfter > 10000 || overLimit {
 			return queueFull
 		}
 		next, err := json.Marshal(state)
