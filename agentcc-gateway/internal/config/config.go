@@ -2849,10 +2849,6 @@ func loadFromEnv(cfg *Config) {
 		cfg.MCP.Vendors.K2RuntimeURL = v
 	}
 	envInt("AGENTCC_PORT", &cfg.Server.Port)
-	if cfg.Redis.Enabled && cfg.Redis.PoolSize == 0 {
-		cfg.Redis.PoolSize = DefaultRedisPoolSize()
-	}
-	envInt("AGENTCC_REDIS_POOL_SIZE", &cfg.Redis.PoolSize)
 	if envInt("AGENTCC_MAX_IN_FLIGHT", &cfg.Server.MaxInFlight) {
 		cfg.Server.maxInFlightSet = true
 	}
@@ -2987,6 +2983,10 @@ func loadFromEnv(cfg *Config) {
 		cfg.Redis.Address = v
 		cfg.Redis.Enabled = true
 	}
+	if cfg.Redis.Enabled && cfg.Redis.PoolSize == 0 {
+		cfg.Redis.PoolSize = DefaultRedisPoolSize()
+	}
+	envInt("AGENTCC_REDIS_POOL_SIZE", &cfg.Redis.PoolSize)
 	if v := os.Getenv("AGENTCC_REDIS_PASSWORD"); v != "" {
 		cfg.Redis.Password = v
 	}

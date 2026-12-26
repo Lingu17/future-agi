@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### `AGENTCC_REDIS_ADDRESS` alone gives the full Redis pool
+
+- A gateway that gets its Redis from `AGENTCC_REDIS_ADDRESS` opens up to the documented default
+  number of connections, at least 64. Before, it was 10.
+
+**Who notices:** operators. The gateway can hold more connections to Redis; set
+`AGENTCC_REDIS_POOL_SIZE` to choose another number.
+
+Proof: `TestRedisPoolSizeDefaultsWhenTheEnvironmentTurnsRedisOn`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the
