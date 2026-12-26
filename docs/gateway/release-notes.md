@@ -7,6 +7,16 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A Gemini request for several candidates gets one whole answer
+
+- A `generateContent` request with `candidateCount` over 1, to a model of another provider, asks
+  that provider for one answer. Before, all were paid for, and a stream mixed them together.
+- `x-agentcc-translation-drops` names `candidate_count_unsupported`.
+
+**Who notices:** Gemini clients that send `candidateCount` to models of other providers.
+
+Proof: `TestCandidateCountAsksForOneAnswer`.
+
 ### A call on credits that ended before it was settled is charged later
 
 - A call on credits that ended before it was settled is charged later, once. When the

@@ -272,8 +272,12 @@ func (req *geminiRequest) canonicalInput(nativeInspect bool) (*models.ChatComple
 		if cfg.MaxOutputTokens != nil {
 			out.MaxTokens = cfg.MaxOutputTokens
 		}
-		if cfg.CandidateCount != nil {
-			out.N = cfg.CandidateCount
+		if n := cfg.CandidateCount; n != nil && *n > 1 {
+			// The answer goes back with one candidate, so more would be paid
+			// for and dropped, and mixed into one another in a stream.
+			drops = append(drops, "candidate_count_unsupported")
+		} else {
+			out.N = n
 		}
 		if len(cfg.StopSequences) > 0 {
 			stopBytes, _ := json.Marshal(cfg.StopSequences)
