@@ -554,6 +554,7 @@ func translateVisionContent(content json.RawMessage) ([]anthropicContentBlock, e
 			FileID   string `json:"file_id"`
 			FileData string `json:"file_data"`
 			FileURL  string `json:"file_url"`
+			Filename string `json:"filename"`
 			Format   string `json:"format"`
 		} `json:"file"`
 	}
@@ -623,9 +624,13 @@ func translateVisionContent(content json.RawMessage) ([]anthropicContentBlock, e
 				return nil, models.ErrBadRequest("unsupported_content", "a file part with an OpenAI file_id cannot be forwarded to this provider; send file_data or file_url instead")
 			}
 			// file_id holds the URL; format holds the MIME type (e.g. "video/mp4").
-			// Pass through as a URL-based source block.
+			// Pass through as a URL-based source block. A PDF is a document, as above.
+			blockType := "image"
+			if models.IsPDFLink(p.File.Format, p.File.Filename, p.File.FileID) {
+				blockType = "document"
+			}
 			blocks = append(blocks, anthropicContentBlock{
-				Type: "image", // Anthropic uses "image" type with source block for all binary data
+				Type: blockType,
 				Source: &imageSource{
 					Type: "url",
 					URL:  p.File.FileID,

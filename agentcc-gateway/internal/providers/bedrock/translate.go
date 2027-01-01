@@ -508,8 +508,12 @@ func (f *namedFiles) mediaBlocks(content json.RawMessage) (blocks []bedrockConte
 			if p.File.Format != "" {
 				mediaType = p.File.Format
 			}
+			blockType := "image"
+			if strings.EqualFold(strings.TrimSpace(mediaType), "application/pdf") {
+				blockType, mediaType = "document", "application/pdf"
+			}
 			blocks = append(blocks, bedrockContentBlock{
-				Type: "image", // Bedrock uses "image" type with source block for all binary data
+				Type: blockType,
 				Source: &imageSource{
 					Type:      "base64",
 					MediaType: mediaType,

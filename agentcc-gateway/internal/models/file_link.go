@@ -27,6 +27,11 @@ func FileLinkMediaType(format, filename, link string) string {
 	return cmp.Or(namedFileType(format, filename, link), "application/pdf")
 }
 
+// IsPDFLink reports whether a part with a link says that the file behind it is a PDF.
+func IsPDFLink(format, filename, link string) bool {
+	return namedFileType(format, filename, link) == "application/pdf"
+}
+
 // namedFileType is the media type that a part with a link says, else what the name of
 // the file or the path of the link ends in, else "".
 func namedFileType(format, filename, link string) string {

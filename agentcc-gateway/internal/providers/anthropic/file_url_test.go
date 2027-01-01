@@ -18,6 +18,12 @@ func TestFileURLIsADocumentBlock(t *testing.T) {
 		{"no web address", `{"type":"file","file":{"file_url":"file:///etc/passwd"}}`, ""},
 		// As before.
 		{"file_data", `{"type":"file","file":{"file_data":"data:application/pdf;base64,JVBERi0x","filename":"a.pdf"}}`, `{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0x"}}`},
+		{"file_id of a PDF", `{"type":"file","file":{"file_id":"https://files.test/a.pdf"}}`, document + `}`},
+		{"file_id of a PDF by its format", `{"type":"file","file":{"file_id":"https://files.test/a","format":"application/pdf"}}`, `{"type":"document","source":{"type":"url","url":"https://files.test/a"}}`},
+		{"file_id of a PDF by its file name", `{"type":"file","file":{"file_id":"https://files.test/a","filename":"a.PDF"}}`, `{"type":"document","source":{"type":"url","url":"https://files.test/a"}}`},
+		{"file_id of a PDF with a cache mark", `{"type":"file","file":{"file_id":"https://files.test/a.pdf"},"cache_control":{"type":"ephemeral"}}`, document + `,"cache_control":{"type":"ephemeral"}}`},
+		{"file_id of a picture", `{"type":"file","file":{"file_id":"https://files.test/a.png"}}`, `{"type":"image","source":{"type":"url","url":"https://files.test/a.png"}}`},
+		{"file_id that names no type", `{"type":"file","file":{"file_id":"https://files.test/a"}}`, `{"type":"image","source":{"type":"url","url":"https://files.test/a"}}`},
 		{"file_id", `{"type":"file","file":{"file_id":"https://files.test/a.mp4","format":"video/mp4"}}`, `{"type":"image","source":{"type":"url","url":"https://files.test/a.mp4"}}`},
 	} {
 		want := `[` + text + `,` + tc.want + `,` + text + `]`

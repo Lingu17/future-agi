@@ -7,6 +7,17 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A link to a PDF in `file_id` reaches Claude as a document
+
+- A file part can name a PDF by its address in `file_id`. Anthropic and Claude on Bedrock were sent
+  it as a picture. They now get a document, as for `file_url` on Anthropic.
+- On Anthropic it is a PDF when `format`, `filename` or the end of the address says so. On Bedrock,
+  which needs the file itself, the gateway loads it and goes by `format` or the type its server says.
+
+**Who notices:** callers of `/v1/chat/completions` who send such a link. **What to do:** nothing.
+
+Proof: `TestFileURLIsADocumentBlock`, `TestAPDFBehindALinkIsADocument`.
+
 ### A picture or file whose data address has parameters reaches the model
 
 - A data address can have parameters before `;base64`, as in
