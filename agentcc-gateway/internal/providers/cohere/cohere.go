@@ -235,11 +235,12 @@ func (p *Provider) StreamChatCompletion(ctx context.Context, req *models.ChatCom
 				continue
 			}
 
-			if !strings.HasPrefix(line, "data: ") {
+			rawData, ok := strings.CutPrefix(line, "data:")
+			if !ok {
 				continue
 			}
 
-			data := strings.TrimPrefix(line, "data: ")
+			data := strings.TrimSpace(rawData)
 			if err := answer.Check(data); err != nil {
 				errs <- common.ReadError(err, 0, "cohere: stream read")
 				return

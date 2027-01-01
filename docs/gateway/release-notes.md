@@ -7,6 +7,15 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A Cohere stream is read without the space after `data:`
+
+- The space is optional in an event stream. The gateway passed over the events of a Cohere stream
+  without it. It now reads them, as it does for the other providers.
+
+**Who notices:** people who run a Cohere-compatible server that leaves the space out. **What to do:** nothing.
+
+Proof: `TestAStreamIsReadWithAndWithoutTheSpace`.
+
 ### A link to a PDF in `file_id` reaches Claude as a document
 
 - A file part can name a PDF by its address in `file_id`. Anthropic and Claude on Bedrock were sent
