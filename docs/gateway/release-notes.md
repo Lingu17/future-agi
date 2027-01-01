@@ -7,6 +7,19 @@ no test is not listed here as a feature.
 
 ## Unreleased
 
+### A picture or file whose data address has parameters reaches the model
+
+- A data address can have parameters before `;base64`, as in
+  `data:application/pdf;filename=generated.pdf;base64,…`, which jsPDF writes. Anthropic, Gemini
+  and Claude on Bedrock were sent the request without that picture, and Anthropic and Gemini
+  without that file. The answer was a 200 and, on those two, said nothing about it.
+- They now get it, with the media type alone. Bedrock still takes no `file_data`, and says so.
+
+**Who notices:** callers of `/v1/chat/completions` who send such an address. Their calls now count
+the tokens of the picture or file. **What to do:** nothing.
+
+Proof: `TestAFileWhoseDataAddressHasParametersReachesTheProvider`, `TestDataURI`.
+
 ### The gateway keeps the last token counts of a stream
 
 - On `/v1beta/models/{model}:streamGenerateContent` and `/v1/messages`, the provider's own stream

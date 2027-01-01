@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/futureagi/agentcc-gateway/internal/models"
+	"github.com/futureagi/agentcc-gateway/internal/providers/common"
 )
 
 // ---------------------------------------------------------------------------
@@ -1475,7 +1476,7 @@ func TestConvertImageToAnthropic_InvalidDataURI(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestParseDataURI_PNG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png;base64,iVBORw0KGgo=")
+	mediaType, data := common.DataURI("data:image/png;base64,iVBORw0KGgo=")
 	if mediaType != "image/png" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/png")
 	}
@@ -1485,7 +1486,7 @@ func TestParseDataURI_PNG(t *testing.T) {
 }
 
 func TestParseDataURI_JPEG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/jpeg;base64,/9j/4AAQ")
+	mediaType, data := common.DataURI("data:image/jpeg;base64,/9j/4AAQ")
 	if mediaType != "image/jpeg" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/jpeg")
 	}
@@ -1495,7 +1496,7 @@ func TestParseDataURI_JPEG(t *testing.T) {
 }
 
 func TestParseDataURI_WebP(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/webp;base64,UklGRl4=")
+	mediaType, data := common.DataURI("data:image/webp;base64,UklGRl4=")
 	if mediaType != "image/webp" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/webp")
 	}
@@ -1505,7 +1506,7 @@ func TestParseDataURI_WebP(t *testing.T) {
 }
 
 func TestParseDataURI_NoSemicolon(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png")
+	mediaType, data := common.DataURI("data:image/png")
 	if mediaType != "" {
 		t.Errorf("mediaType = %q, want empty", mediaType)
 	}
@@ -1515,7 +1516,7 @@ func TestParseDataURI_NoSemicolon(t *testing.T) {
 }
 
 func TestParseDataURI_NoBase64Prefix(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png;charset=utf-8,notbase64")
+	mediaType, data := common.DataURI("data:image/png;charset=utf-8,notbase64")
 	if mediaType != "image/png" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/png")
 	}
@@ -1526,7 +1527,7 @@ func TestParseDataURI_NoBase64Prefix(t *testing.T) {
 }
 
 func TestParseDataURI_EmptyData(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/gif;base64,")
+	mediaType, data := common.DataURI("data:image/gif;base64,")
 	if mediaType != "image/gif" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/gif")
 	}
@@ -2150,12 +2151,17 @@ func TestTranslateVisionContent_InlineFileBlockValidatesMediaTypeAndBase64(t *te
 		t.Fatalf("expected normalized document block, got %+v", blocks)
 	}
 
-	// Unsupported MIME types (e.g. image/svg+xml, image/png;foo=bar) or invalid base64
+	// The parameters of a media type are left out: Anthropic takes none.
+	block := inlineFileBlock("data:image/png;foo=bar;base64,iVBORw0KGgo=", "")
+	if block == nil || block.Type != "image" || block.Source.MediaType != "image/png" || block.Source.Data != "iVBORw0KGgo=" {
+		t.Fatalf("with parameters: %+v, want an image/png block", block)
+	}
+
+	// Unsupported MIME types (e.g. image/svg+xml) or invalid base64
 	// are not emitted as inline base64 blocks.
 	for name, fileData := range map[string]string{
 		"svg":            "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
 		"invalid base64": "data:application/pdf;base64,!!!not-base64!!!",
-		"mime params":    "data:image/png;foo=bar;base64,iVBORw0KGgo=",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := inlineFileBlock(fileData, ""); got != nil {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/futureagi/agentcc-gateway/internal/models"
+	"github.com/futureagi/agentcc-gateway/internal/providers/common"
 	anthropicwire "github.com/futureagi/agentcc-gateway/internal/translation/anthropic"
 )
 
@@ -1858,7 +1859,7 @@ func TestParseImageURLToPart_UnknownScheme(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestParseDataURI_Gemini_PNG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png;base64,iVBORw0KGgo=")
+	mediaType, data := common.DataURI("data:image/png;base64,iVBORw0KGgo=")
 	if mediaType != "image/png" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/png")
 	}
@@ -1868,7 +1869,7 @@ func TestParseDataURI_Gemini_PNG(t *testing.T) {
 }
 
 func TestParseDataURI_Gemini_JPEG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/jpeg;base64,/9j/4AAQ")
+	mediaType, data := common.DataURI("data:image/jpeg;base64,/9j/4AAQ")
 	if mediaType != "image/jpeg" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/jpeg")
 	}
@@ -1878,7 +1879,7 @@ func TestParseDataURI_Gemini_JPEG(t *testing.T) {
 }
 
 func TestParseDataURI_Gemini_NoSemicolon(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png")
+	mediaType, data := common.DataURI("data:image/png")
 	if mediaType != "" {
 		t.Errorf("mediaType = %q, want empty", mediaType)
 	}

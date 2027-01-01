@@ -12,6 +12,7 @@ import (
 
 	"github.com/futureagi/agentcc-gateway/internal/models"
 	"github.com/futureagi/agentcc-gateway/internal/netguard"
+	"github.com/futureagi/agentcc-gateway/internal/providers/common"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -939,7 +940,7 @@ func TestConvertImageToBedrock_InvalidDataURI(t *testing.T) {
 // ===========================================================================
 
 func TestParseDataURI_Bedrock_PNG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png;base64,iVBORw0KGgo=")
+	mediaType, data := common.DataURI("data:image/png;base64,iVBORw0KGgo=")
 	if mediaType != "image/png" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/png")
 	}
@@ -949,7 +950,7 @@ func TestParseDataURI_Bedrock_PNG(t *testing.T) {
 }
 
 func TestParseDataURI_Bedrock_JPEG(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/jpeg;base64,/9j/4AAQ")
+	mediaType, data := common.DataURI("data:image/jpeg;base64,/9j/4AAQ")
 	if mediaType != "image/jpeg" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/jpeg")
 	}
@@ -959,7 +960,7 @@ func TestParseDataURI_Bedrock_JPEG(t *testing.T) {
 }
 
 func TestParseDataURI_Bedrock_NoSemicolon(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/png")
+	mediaType, data := common.DataURI("data:image/png")
 	if mediaType != "" {
 		t.Errorf("mediaType = %q, want empty", mediaType)
 	}
@@ -969,7 +970,7 @@ func TestParseDataURI_Bedrock_NoSemicolon(t *testing.T) {
 }
 
 func TestParseDataURI_Bedrock_EmptyData(t *testing.T) {
-	mediaType, data := parseDataURI("data:image/gif;base64,")
+	mediaType, data := common.DataURI("data:image/gif;base64,")
 	if mediaType != "image/gif" {
 		t.Errorf("mediaType = %q, want %q", mediaType, "image/gif")
 	}
